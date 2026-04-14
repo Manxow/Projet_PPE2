@@ -1,22 +1,54 @@
 namespace M2L_PPE2.Models
 {
     /// <summary>
-    /// Représente un utilisateur de l'application.
-    /// (Version simple : CRUD utilisateurs + login/mdp)
+    /// Représente un utilisateur de l'application (administrateur ou technicien).
+    /// Correspond à la table "utilisateur" en base de données.
+    /// Le rôle est stocké directement dans la table (pas de table d'association,
+    /// car il n'y a que 2 rôles fixes et 1 seul rôle par utilisateur).
     /// </summary>
     public class Utilisateur
     {
-        public int IdUtilisateur { get; set; }
+        // Champs privés (style pédagogique BTS)
+        private int _idUtilisateur;
+        private string _loginUtilisateur = string.Empty;
+        private string _motDePasseHash = string.Empty;
+        private string _roleUtilisateur = "TECHNICIEN";
+        private bool _actif = true;
 
-        public string LoginUtilisateur { get; set; } = string.Empty;
+        // Identifiant unique de l'utilisateur (clé primaire en base)
+        public int IdUtilisateur
+        {
+            get { return _idUtilisateur; }
+            set { _idUtilisateur = value; }
+        }
 
-        /// <summary>
-        /// Mot de passe hashé (ex: SHA-256 en hex) stocké en base.
-        /// </summary>
-        public string MotDePasseHash { get; set; } = string.Empty;
+        // Login de connexion (unique, sert à s'authentifier)
+        public string LoginUtilisateur
+        {
+            get { return _loginUtilisateur; }
+            set { _loginUtilisateur = value; }
+        }
 
-        public string RoleUtilisateur { get; set; } = "TECHNICIEN";
+        // Mot de passe hashé en SHA-256 (on ne stocke jamais le mot de passe en clair)
+        public string MotDePasseHash
+        {
+            get { return _motDePasseHash; }
+            set { _motDePasseHash = value; }
+        }
 
-        public bool Actif { get; set; } = true;
+        // Rôle de l'utilisateur : "ADMIN" ou "TECHNICIEN"
+        // ADMIN = accès complet, TECHNICIEN = accès limité
+        public string RoleUtilisateur
+        {
+            get { return _roleUtilisateur; }
+            set { _roleUtilisateur = value; }
+        }
+
+        // Indique si le compte est actif (un compte inactif ne peut pas se connecter)
+        public bool Actif
+        {
+            get { return _actif; }
+            set { _actif = value; }
+        }
     }
 }

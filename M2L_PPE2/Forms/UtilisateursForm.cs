@@ -1,172 +1,222 @@
 using M2L_PPE2.Models;
-using M2L_PPE2.Repositories;
+using M2L_PPE2.Services;
 
 namespace M2L_PPE2.Forms
 {
     /// <summary>
     /// Fenêtre CRUD Utilisateurs (version simple BTS).
     /// </summary>
-    public partial class UtilisateursForm : Form
+    public partial class UtilisateursForm : M2L_PPE2.BaseForm
     {
-        private readonly UtilisateurRepository _repo = new();
+        // Service métier utilisateurs
+        private readonly UtilisateurService _utilisateurService = new UtilisateurService();
+        // Utilisateur sélectionné dans la grille
         private Utilisateur? _selection;
 
+        // Constantes pour les messages d'erreur
+        private const string MsgLoginObligatoire = "Le login est obligatoire.";
+        private const string MsgMdpObligatoire = "Le mot de passe est obligatoire à l'ajout.";
+        private const string MsgErreurAjout = "Erreur lors de l'ajout :\n";
+        private const string MsgErreurModification = "Erreur lors de la modification :\n";
+        private const string MsgErreurSuppression = "Erreur lors de la suppression :\n";
+        private const string MsgSelectionModifier = "Sélectionne un utilisateur à modifier.";
+        private const string MsgSelectionSupprimer = "Sélectionne un utilisateur à supprimer.";
+        private const string MsgSuccesAjout = "Utilisateur ajouté avec succès.";
+        private const string MsgSuccesModification = "Utilisateur modifié avec succès.";
+        private const string MsgSuccesSuppression = "Utilisateur supprimé avec succès.";
+
+        // Constructeur du formulaire
         public UtilisateursForm()
         {
             InitializeComponent();
             StartPosition = FormStartPosition.CenterParent;
-
-            // On propose 2 rôles simples (comme dans ta table).
             cboRole.Items.Add("ADMIN");
             cboRole.Items.Add("TECHNICIEN");
             cboRole.SelectedIndex = 1;
-
-            UpdateButtons();
+            MettreAJourBoutons(); // Met à jour l'état des boutons
         }
 
-        private void UpdateButtons()
+        // Active/désactive les boutons Modifier et Supprimer selon la sélection
+        private void MettreAJourBoutons()
         {
-            btnModifier.Enabled = _selection is not null;
-            btnSupprimer.Enabled = _selection is not null;
+            btnModifier.Enabled = _selection != null;
+            btnSupprimer.Enabled = _selection != null;
         }
 
+        // Chargement du formulaire
         private void UtilisateursForm_Load(object sender, EventArgs e)
         {
-            RefreshGrid();
+            RafraichirUtilisateurs();
+            txtLogin.Focus();
         }
 
-        private void RefreshGrid()
+        // Rafraîchit la grille des utilisateurs
+        private void RafraichirUtilisateurs()
         {
-            var utilisateurs = _repo.GetAll();
-
+            List<Utilisateur> utilisateurs = _utilisateurService.ListerUtilisateurs();
             dgvUtilisateurs.DataSource = null;
             dgvUtilisateurs.AutoGenerateColumns = true;
             dgvUtilisateurs.DataSource = utilisateurs;
+            ConfigurerGrille();
+            ReinitialiserFormulaire();
+        }
 
-            // Mise en forme simple et lisible
+        // Mise en forme de la grille
+        private void ConfigurerGrille()
+        {
             dgvUtilisateurs.RowHeadersVisible = false;
             dgvUtilisateurs.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-
             if (dgvUtilisateurs.Columns.Contains(nameof(Utilisateur.IdUtilisateur)))
             {
                 dgvUtilisateurs.Columns[nameof(Utilisateur.IdUtilisateur)].HeaderText = "ID";
                 dgvUtilisateurs.Columns[nameof(Utilisateur.IdUtilisateur)].FillWeight = 20;
             }
-
             if (dgvUtilisateurs.Columns.Contains(nameof(Utilisateur.LoginUtilisateur)))
                 dgvUtilisateurs.Columns[nameof(Utilisateur.LoginUtilisateur)].HeaderText = "Login";
-
             if (dgvUtilisateurs.Columns.Contains(nameof(Utilisateur.RoleUtilisateur)))
                 dgvUtilisateurs.Columns[nameof(Utilisateur.RoleUtilisateur)].HeaderText = "Rôle";
-
             if (dgvUtilisateurs.Columns.Contains(nameof(Utilisateur.Actif)))
             {
                 dgvUtilisateurs.Columns[nameof(Utilisateur.Actif)].HeaderText = "Actif";
                 dgvUtilisateurs.Columns[nameof(Utilisateur.Actif)].FillWeight = 15;
             }
-
-            // Pour l'écran : éviter d'afficher le hash de mot de passe.
             if (dgvUtilisateurs.Columns.Contains("MotDePasseHash"))
                 dgvUtilisateurs.Columns["MotDePasseHash"].Visible = false;
+        }
 
+        // Réinitialise le formulaire (sélection, champs)
+        private void ReinitialiserFormulaire()
+        {
             dgvUtilisateurs.ClearSelection();
             _selection = null;
-
             txtLogin.Clear();
             txtMotDePasse.Clear();
             cboRole.SelectedIndex = 1;
             chkActif.Checked = true;
-           UpdateButtons();
+            MettreAJourBoutons();
         }
 
+        // Gestion de la sélection dans la grille
         private void dgvUtilisateurs_SelectionChanged(object sender, EventArgs e)
         {
-            if (dgvUtilisateurs.CurrentRow?.DataBoundItem is not Utilisateur u)
+            if (dgvUtilisateurs.CurrentRow == null || !(dgvUtilisateurs.CurrentRow.DataBoundItem is Utilisateur))
             {
                 _selection = null;
-             UpdateButtons();
+                MettreAJourBoutons();
                 return;
             }
 
-            _selection = u;
-            txtLogin.Text = u.LoginUtilisateur;
-            cboRole.SelectedItem = u.RoleUtilisateur;
-            chkActif.Checked = u.Actif;
-
-            // Par sécurité et pour éviter la confusion : on ne remplit pas le mot de passe.
-            txtMotDePasse.Clear();
-           UpdateButtons();
+            Utilisateur utilisateur = (Utilisateur)dgvUtilisateurs.CurrentRow.DataBoundItem;
+            _selection = utilisateur;
+            txtLogin.Text = utilisateur.LoginUtilisateur;
+            cboRole.SelectedItem = utilisateur.RoleUtilisateur;
+            chkActif.Checked = utilisateur.Actif;
+            txtMotDePasse.Clear(); // Par sécurité, on ne remplit pas le mot de passe
+            MettreAJourBoutons();
         }
 
+        // Validation des champs avant ajout/modification
+        private bool ChampsValides(bool ajout, out string messageErreur)
+        {
+            messageErreur = string.Empty;
+            if (string.IsNullOrWhiteSpace(txtLogin.Text))
+            {
+                messageErreur = MsgLoginObligatoire;
+                return false;
+            }
+            if (ajout && string.IsNullOrWhiteSpace(txtMotDePasse.Text))
+            {
+                messageErreur = MsgMdpObligatoire;
+                return false;
+            }
+            return true;
+        }
+
+        // Ajout d'un utilisateur
         private void btnAjouter_Click(object sender, EventArgs e)
         {
-            var login = txtLogin.Text.Trim();
-            var mdp = txtMotDePasse.Text;
-            var role = (cboRole.SelectedItem?.ToString() ?? "TECHNICIEN").Trim();
-            var actif = chkActif.Checked;
-
-            if (string.IsNullOrWhiteSpace(login))
+            if (!ChampsValides(true, out string messageErreur))
             {
-                MessageBox.Show("Le login est obligatoire.");
+                MessageBox.Show(messageErreur);
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(mdp))
-            {
-                MessageBox.Show("Le mot de passe est obligatoire à l'ajout.");
-                return;
-            }
+            string login = txtLogin.Text.Trim();
+            string mdp = txtMotDePasse.Text;
+            string role;
+            if (cboRole.SelectedItem == null)
+                role = "TECHNICIEN";
+            else
+                role = cboRole.SelectedItem.ToString().Trim();
+
+            bool actif = chkActif.Checked;
 
             try
             {
-                _repo.Insert(login, mdp, role, actif);
-                RefreshGrid();
+                _utilisateurService.AjouterUtilisateur(login, mdp, role, actif);
+                RafraichirUtilisateurs();
+                MessageBox.Show(MsgSuccesAjout, "Succès", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erreur lors de l'ajout :\n" + ex.Message);
+                if (ex.Message.Contains("Duplicata") || ex.Message.Contains("Duplicate"))
+                    MessageBox.Show("Ce login existe déjà.", "Doublon", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                else
+                    MessageBox.Show(MsgErreurAjout + ex.Message, "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
+        // Modification d'un utilisateur
         private void btnModifier_Click(object sender, EventArgs e)
         {
-            if (_selection is null)
+            if (_selection == null)
             {
-                MessageBox.Show("Sélectionne un utilisateur à modifier.");
+                MessageBox.Show(MsgSelectionModifier);
                 return;
             }
 
-            var login = txtLogin.Text.Trim();
-            var mdp = txtMotDePasse.Text; // optionnel à la modification
-            var role = (cboRole.SelectedItem?.ToString() ?? "TECHNICIEN").Trim();
-            var actif = chkActif.Checked;
-
-            if (string.IsNullOrWhiteSpace(login))
+            if (!ChampsValides(false, out string messageErreur))
             {
-                MessageBox.Show("Le login est obligatoire.");
+                MessageBox.Show(messageErreur);
                 return;
             }
+
+            string login = txtLogin.Text.Trim();
+            string mdp = txtMotDePasse.Text; // optionnel à la modification
+
+            string role;
+            if (cboRole.SelectedItem == null)
+                role = "TECHNICIEN";
+            else
+                role = cboRole.SelectedItem.ToString().Trim();
+
+            bool actif = chkActif.Checked;
 
             try
             {
-                _repo.Update(_selection.IdUtilisateur, login, mdp, role, actif);
-                RefreshGrid();
+                _utilisateurService.ModifierUtilisateur(_selection.IdUtilisateur, login, mdp, role, actif);
+                RafraichirUtilisateurs();
+                MessageBox.Show(MsgSuccesModification, "Succès", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erreur lors de la modification :\n" + ex.Message);
+                if (ex.Message.Contains("Duplicata") || ex.Message.Contains("Duplicate"))
+                    MessageBox.Show("Ce login existe déjà.", "Doublon", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                else
+                    MessageBox.Show(MsgErreurModification + ex.Message, "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
+        // Suppression d'un utilisateur
         private void btnSupprimer_Click(object sender, EventArgs e)
         {
-            if (_selection is null)
+            if (_selection == null)
             {
-                MessageBox.Show("Sélectionne un utilisateur à supprimer.");
+                MessageBox.Show(MsgSelectionSupprimer);
                 return;
             }
 
-            var confirm = MessageBox.Show(
+            DialogResult confirm = MessageBox.Show(
                 $"Supprimer l'utilisateur '{_selection.LoginUtilisateur}' ?",
                 "Confirmation",
                 MessageBoxButtons.YesNo,
@@ -177,24 +227,20 @@ namespace M2L_PPE2.Forms
 
             try
             {
-                _repo.Delete(_selection.IdUtilisateur);
-                RefreshGrid();
+                _utilisateurService.SupprimerUtilisateur(_selection.IdUtilisateur);
+                RafraichirUtilisateurs();
+                MessageBox.Show(MsgSuccesSuppression, "Succès", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erreur lors de la suppression :\n" + ex.Message);
+                MessageBox.Show(MsgErreurSuppression + ex.Message, "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
+        // Vide la sélection et les champs
         private void btnVider_Click(object sender, EventArgs e)
         {
-            dgvUtilisateurs.ClearSelection();
-            _selection = null;
-            txtLogin.Clear();
-            txtMotDePasse.Clear();
-            cboRole.SelectedIndex = 1;
-            chkActif.Checked = true;
-           UpdateButtons();
+            ReinitialiserFormulaire();
         }
 
         /// <summary>
@@ -202,6 +248,7 @@ namespace M2L_PPE2.Forms
         /// </summary>
         private void btnRetour_Click(object sender, EventArgs e)
         {
+            // Fermeture simple : la fenêtre appelante reste ouverte.
             Close();
         }
     }

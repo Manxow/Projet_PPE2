@@ -1,86 +1,229 @@
-using M2L_PPE2.Data;
+using M2L_PPE2.Utils;
 using M2L_PPE2.Forms;
+using M2L_PPE2.Models;
 using MySql.Data.MySqlClient;
 
 namespace M2L_PPE2
 {
-    public partial class Form1 : Form
+    public partial class Form1 : BaseForm
     {
+        private Utilisateur? _currentUser;
+
         public Form1()
         {
             InitializeComponent();
-
-            // Astuce BTS : on met à jour l'accueil dès l'ouverture.
             Load += Form1_Load;
         }
 
-        /// <summary>
-        /// Chargement de l'accueil : affiche l'état de connexion et quelques compteurs.
-        /// Cela rend le menu réellement utile (dashboard simple).
-        /// </summary>
         private void Form1_Load(object? sender, EventArgs e)
         {
-            RefreshDashboard();
+            try
+            {
+                Db.EnsureSchemaStep1();
+                Db.EnsureSchemaStep2();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Erreur lors de la mise à niveau du schéma MySQL (étapes 1-2) :\n" + ex.Message,
+                    "Base de données",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                Close();
+                return;
+            }
+
+            if (!DemarrerAuthentification())
+            {
+                MessageBox.Show(
+                    "Connexion annulée ou échouée. L'application va se fermer.",
+                    "Connexion",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                Close();
+                return;
+            }
+
+            AppliquerPermissions();
+            RafraichirTableauDeBord();
         }
 
-        private void RefreshDashboard()
+        // Met à jour les indicateurs de statut et les métriques métier du tableau de bord
+        private void RafraichirTableauDeBord()
         {
-            // 1) Test connexion
+            // 1) Statut connexion base de données
             try
             {
                 bool ok = Db.TestConnection();
-                lblEtatConnexion.Text = ok ? "Base de données : connectée" : "Base de données : non connectée";
-                lblEtatConnexion.ForeColor = ok ? Color.DarkGreen : Color.DarkRed;
+                sslConnexion.Text = ok ? "Base de données : connectée" : "Base de données : non connectée";
+                sslConnexion.ForeColor = ok ? Color.DarkGreen : Color.DarkRed;
             }
             catch
             {
-                lblEtatConnexion.Text = "Base de données : non connectée";
-                lblEtatConnexion.ForeColor = Color.DarkRed;
+                sslConnexion.Text = "Base de données : non connectée";
+                sslConnexion.ForeColor = Color.DarkRed;
             }
 
-            // 2) Compteurs (si la base est atteignable)
+            // 2) Utilisateur connecté
+            sslUtilisateur.Text = _currentUser == null
+                ? "Utilisateur : non connecté"
+                : $"Connecté : {_currentUser.LoginUtilisateur} ({_currentUser.RoleUtilisateur})";
+
+            // 3) Métriques métier : statuts équipements + taux de conformité
             try
             {
-                using var cn = Db.CreateConnection();
-                cn.Open();
+                using (MySqlConnection cn = Db.CreateConnection())
+                {
+                    cn.Open();
 
-                lblNbLigues.Text = $"Ligues : {Count(cn, "ligue")}";
-                lblNbBureaux.Text = $"Bureaux : {Count(cn, "bureau")}";
-                lblNbUtilisateurs.Text = $"Utilisateurs : {Count(cn, "utilisateur")}";
+                    int enAttente    = CompterParStatut(cn, "EN_ATTENTE");
+                    int conformes    = CompterParStatut(cn, "INTEGRE");
+                    int nonConformes = CompterParStatut(cn, "NON_CONFORME");
+                    int horsService  = CompterParStatut(cn, "HORS_SERVICE");
+                    int total        = enAttente + conformes + nonConformes + horsService;
+                    int nbLigues     = CompterLignes(cn, "ligue");
+                    int nbBureaux    = CompterLignes(cn, "bureau");
+
+                    // Tuile En attente : orange si > 0, gris sinon
+                    lblEnAttente.Text = $"En attente\r\n{enAttente}";
+                    lblEnAttente.ForeColor = enAttente > 0 ? Color.DarkOrange : Color.DimGray;
+
+                    lblConformes.Text = $"Conformes\r\n{conformes}";
+
+                    // Tuile Non conformes : rouge si > 0, gris sinon
+                    lblNonConformes.Text = $"Non conformes\r\n{nonConformes}";
+                    lblNonConformes.ForeColor = nonConformes > 0 ? Color.DarkRed : Color.DimGray;
+
+                    lblHorsService.Text = $"Hors service\r\n{horsService}";
+                    lblTotalEquipements.Text = $"Total équipements\r\n{total}";
+
+                    // Taux de conformité : vert >= 80 %, orange >= 50 %, rouge < 50 %
+                    if (total > 0)
+                    {
+                        int taux = conformes * 100 / total;
+                        lblTauxConformite.Text = $"Taux de conformité\r\n{taux} %";
+                        lblTauxConformite.ForeColor = taux >= 80 ? Color.DarkGreen
+                            : taux >= 50 ? Color.DarkOrange
+                            : Color.DarkRed;
+                    }
+                    else
+                    {
+                        lblTauxConformite.Text = "Taux de conformité\r\nN/A";
+                        lblTauxConformite.ForeColor = Color.DimGray;
+                    }
+
+                    lblContexte.Text = $"Ligues : {nbLigues}   |   Bureaux : {nbBureaux}";
+                }
             }
             catch
             {
-                // Si une table n'existe pas encore (ex: bureau pas créé), on reste simple.
-                lblNbLigues.Text = "Ligues : ?";
-                lblNbBureaux.Text = "Bureaux : ?";
-                lblNbUtilisateurs.Text = "Utilisateurs : ?";
+                lblEnAttente.Text = "En attente\r\n?";
+                lblConformes.Text = "Conformes\r\n?";
+                lblNonConformes.Text = "Non conformes\r\n?";
+                lblHorsService.Text = "Hors service\r\n?";
+                lblTotalEquipements.Text = "Total équipements\r\n?";
+                lblTauxConformite.Text = "Taux de conformité\r\n?";
+                lblContexte.Text = "Ligues : ?   |   Bureaux : ?";
             }
         }
 
-        /// <summary>
-        /// Compte les lignes d'une table.
-        /// On autorise seulement les tables connues (anti-injection, même en BTS).
-        /// </summary>
-        private static int Count(MySqlConnection cn, string table)
+        private bool DemarrerAuthentification()
         {
-            string[] allowed = ["ligue", "bureau", "utilisateur"]; 
-            if (!allowed.Contains(table))
+            try
+            {
+                using (LoginForm f = new LoginForm())
+                {
+                    DialogResult result = f.ShowDialog();
+                    if (result != DialogResult.OK || f.UtilisateurConnecte == null)
+                        return false;
+                    _currentUser = f.UtilisateurConnecte;
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Erreur au démarrage de la connexion :\n" + ex.Message,
+                    "Connexion",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        // ADMIN = accès complet, TECHNICIEN = accès limité (pas de gestion des utilisateurs)
+        private void AppliquerPermissions()
+        {
+            bool isAdmin = string.Equals(_currentUser?.RoleUtilisateur, "ADMIN", StringComparison.OrdinalIgnoreCase);
+            mnuUtilisateurs.Enabled = isAdmin;
+        }
+
+        // Compte les équipements d'un statut donné
+        private static int CompterParStatut(MySqlConnection cn, string statut)
+        {
+            using (MySqlCommand cmd = new MySqlCommand(
+                "SELECT COUNT(*) FROM equipement WHERE statut = @statut;", cn))
+            {
+                cmd.Parameters.AddWithValue("@statut", statut);
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        // Compte le nombre de lignes d'une table autorisée (protection anti-injection)
+        private static int CompterLignes(MySqlConnection cn, string table)
+        {
+            string[] tablesAutorisees = new string[] { "ligue", "bureau", "utilisateur", "equipement" };
+            if (!tablesAutorisees.Contains(table))
                 throw new ArgumentException("Table non autorisée.");
 
-            using var cmd = new MySqlCommand($"SELECT COUNT(*) FROM {table};", cn);
-            return Convert.ToInt32(cmd.ExecuteScalar());
+            using (MySqlCommand cmd = new MySqlCommand($"SELECT COUNT(*) FROM {table};", cn))
+            {
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
         }
 
-        /// <summary>
-        /// Bouton de test de connexion MySQL.
-        /// Il permet de valider que WAMP + base + identifiants sont OK avant de coder les CRUD.
-        /// </summary>
-        private void btnTestConnexion_Click(object sender, EventArgs e)
+        // Méthodes d'ouverture des formulaires (appelées par les handlers du menu)
+        private void OuvrirLigues()
+        {
+            using (LiguesForm f = new LiguesForm())
+                f.ShowDialog(this);
+            RafraichirTableauDeBord();
+        }
+
+        private void OuvrirBureaux()
+        {
+            using (BureauxForm f = new BureauxForm())
+                f.ShowDialog(this);
+            RafraichirTableauDeBord();
+        }
+
+        private void OuvrirEquipements()
+        {
+            using (EquipementsForm f = new EquipementsForm())
+                f.ShowDialog(this);
+            RafraichirTableauDeBord();
+        }
+
+        private void OuvrirUtilisateurs()
+        {
+            using (UtilisateursForm f = new UtilisateursForm())
+                f.ShowDialog(this);
+            RafraichirTableauDeBord();
+        }
+
+        // Handlers du menu — un par métier
+        private void mnuLigues_Click(object sender, EventArgs e) => OuvrirLigues();
+        private void mnuBureaux_Click(object sender, EventArgs e) => OuvrirBureaux();
+        private void mnuEquipements_Click(object sender, EventArgs e) => OuvrirEquipements();
+        private void mnuUtilisateurs_Click(object sender, EventArgs e) => OuvrirUtilisateurs();
+        private void mnuGestionQuitter_Click(object sender, EventArgs e) => Close();
+
+        // Handler du menu Outils > Tester connexion MySQL
+        private void mnuOutilsTestConnexion_Click(object sender, EventArgs e)
         {
             try
             {
                 bool ok = Db.TestConnection();
-
                 if (ok)
                     MessageBox.Show("Connexion MySQL : OK", "Test connexion", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 else
@@ -94,57 +237,10 @@ namespace M2L_PPE2
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
-           finally
+            finally
             {
-                // Après un test, on rafraîchit l'accueil.
-                RefreshDashboard();
+                RafraichirTableauDeBord();
             }
-        }
-
-        private void btnLigues_Click(object sender, EventArgs e)
-        {
-            using var f = new LiguesForm();
-            f.ShowDialog(this);
-           RefreshDashboard();
-        }
-
-        private void btnUtilisateurs_Click(object sender, EventArgs e)
-        {
-            using var f = new UtilisateursForm();
-            f.ShowDialog(this);
-           RefreshDashboard();
-        }
-
-        private void btnBureaux_Click(object sender, EventArgs e)
-        {
-            using var f = new BureauxForm();
-            f.ShowDialog(this);
-           RefreshDashboard();
-        }
-
-        private void mnuGestionLigues_Click(object sender, EventArgs e)
-        {
-            btnLigues_Click(sender, e);
-        }
-
-        private void mnuGestionBureaux_Click(object sender, EventArgs e)
-        {
-            btnBureaux_Click(sender, e);
-        }
-
-        private void mnuGestionUtilisateurs_Click(object sender, EventArgs e)
-        {
-            btnUtilisateurs_Click(sender, e);
-        }
-
-        private void mnuOutilsTestConnexion_Click(object sender, EventArgs e)
-        {
-            btnTestConnexion_Click(sender, e);
-        }
-
-        private void mnuFichierQuitter_Click(object sender, EventArgs e)
-        {
-            Close();
         }
     }
 }

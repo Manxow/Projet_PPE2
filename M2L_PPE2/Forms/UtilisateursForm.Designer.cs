@@ -115,14 +115,14 @@ namespace M2L_PPE2.Forms
             lblRole.TabIndex = 5;
             lblRole.Text = "Rôle :";
             // 
-            // cboRole
+            // cboRole — réduit pour ne pas chevaucher les boutons
             // 
             cboRole.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             cboRole.DropDownStyle = ComboBoxStyle.DropDownList;
             cboRole.FormattingEnabled = true;
-            cboRole.Location = new Point(382, 285);
+            cboRole.Location = new Point(375, 285);
             cboRole.Name = "cboRole";
-            cboRole.Size = new Size(150, 23);
+            cboRole.Size = new Size(100, 23);
             cboRole.TabIndex = 6;
             toolTip1.SetToolTip(cboRole, "Choisis le rôle de l'utilisateur");
             // 
@@ -130,7 +130,7 @@ namespace M2L_PPE2.Forms
             // 
             chkActif.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             chkActif.AutoSize = true;
-            chkActif.Location = new Point(382, 319);
+            chkActif.Location = new Point(375, 319);
             chkActif.Name = "chkActif";
             chkActif.Size = new Size(52, 19);
             chkActif.TabIndex = 7;
@@ -138,10 +138,10 @@ namespace M2L_PPE2.Forms
             chkActif.UseVisualStyleBackColor = true;
             toolTip1.SetToolTip(chkActif, "Décoche pour désactiver l'accès (compte inactif)");
             // 
-            // btnAjouter
+            // btnAjouter — décalé à droite après cboRole
             // 
             btnAjouter.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnAjouter.Location = new Point(492, 285);
+            btnAjouter.Location = new Point(502, 285);
             btnAjouter.Name = "btnAjouter";
             btnAjouter.Size = new Size(90, 30);
             btnAjouter.TabIndex = 8;
@@ -153,7 +153,7 @@ namespace M2L_PPE2.Forms
             // btnModifier
             // 
             btnModifier.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnModifier.Location = new Point(588, 285);
+            btnModifier.Location = new Point(598, 285);
             btnModifier.Name = "btnModifier";
             btnModifier.Size = new Size(90, 30);
             btnModifier.TabIndex = 9;
@@ -165,7 +165,7 @@ namespace M2L_PPE2.Forms
             // btnSupprimer
             // 
             btnSupprimer.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnSupprimer.Location = new Point(684, 285);
+            btnSupprimer.Location = new Point(692, 285);
             btnSupprimer.Name = "btnSupprimer";
             btnSupprimer.Size = new Size(90, 30);
             btnSupprimer.TabIndex = 10;
@@ -177,7 +177,7 @@ namespace M2L_PPE2.Forms
             // btnVider
             // 
             btnVider.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnVider.Location = new Point(684, 317);
+            btnVider.Location = new Point(692, 317);
             btnVider.Name = "btnVider";
             btnVider.Size = new Size(90, 30);
             btnVider.TabIndex = 11;
@@ -189,7 +189,7 @@ namespace M2L_PPE2.Forms
             // btnRetour
             // 
             btnRetour.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnRetour.Location = new Point(588, 317);
+            btnRetour.Location = new Point(598, 317);
             btnRetour.Name = "btnRetour";
             btnRetour.Size = new Size(90, 30);
             btnRetour.TabIndex = 12;
@@ -216,7 +216,11 @@ namespace M2L_PPE2.Forms
             Controls.Add(txtLogin);
             Controls.Add(lblLogin);
             Controls.Add(dgvUtilisateurs);
-            MinimumSize = new Size(700, 320);
+            MinimumSize = new Size(700, 410);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
             Name = "UtilisateursForm";
             Text = "Gestion des utilisateurs";
             StartPosition = FormStartPosition.CenterParent;

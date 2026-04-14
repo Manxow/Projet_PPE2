@@ -5,6 +5,8 @@ namespace M2L_PPE2.Forms
         private System.ComponentModel.IContainer components = null;
 
         private DataGridView dgvLigues;
+        private Label lblCode;
+        private TextBox txtCode;
         private Label lblNom;
         private TextBox txtNom;
         private Button btnAjouter;
@@ -27,6 +29,8 @@ namespace M2L_PPE2.Forms
         {
             components = new System.ComponentModel.Container();
             dgvLigues = new DataGridView();
+            lblCode = new Label();
+            txtCode = new TextBox();
             lblNom = new Label();
             txtNom = new TextBox();
             btnAjouter = new Button();
@@ -51,28 +55,47 @@ namespace M2L_PPE2.Forms
             dgvLigues.RowHeadersVisible = false;
             dgvLigues.AllowUserToResizeRows = false;
             dgvLigues.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLigues.Size = new Size(560, 260);
+            dgvLigues.Size = new Size(560, 240);
             dgvLigues.TabIndex = 0;
             toolTip1.SetToolTip(dgvLigues, "Double-clique sur une ligne pour la charger dans le formulaire");
             dgvLigues.SelectionChanged += dgvLigues_SelectionChanged;
+            // 
+            // lblCode
+            // 
+            lblCode.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            lblCode.AutoSize = true;
+            lblCode.Location = new Point(12, 266);
+            lblCode.Name = "lblCode";
+            lblCode.Size = new Size(76, 15);
+            lblCode.TabIndex = 1;
+            lblCode.Text = "Code ligue :";
+            // 
+            // txtCode
+            // 
+            txtCode.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            txtCode.Location = new Point(106, 263);
+            txtCode.Name = "txtCode";
+            txtCode.Size = new Size(466, 23);
+            txtCode.TabIndex = 2;
+            toolTip1.SetToolTip(txtCode, "Saisis le code de la ligue");
             // 
             // lblNom
             // 
             lblNom.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             lblNom.AutoSize = true;
-            lblNom.Location = new Point(12, 288);
+            lblNom.Location = new Point(12, 295);
             lblNom.Name = "lblNom";
             lblNom.Size = new Size(88, 15);
-            lblNom.TabIndex = 1;
+            lblNom.TabIndex = 3;
             lblNom.Text = "Nom de ligue :";
             // 
             // txtNom
             // 
             txtNom.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            txtNom.Location = new Point(106, 285);
+            txtNom.Location = new Point(106, 292);
             txtNom.Name = "txtNom";
             txtNom.Size = new Size(466, 23);
-            txtNom.TabIndex = 2;
+            txtNom.TabIndex = 4;
             toolTip1.SetToolTip(txtNom, "Saisis le nom de la ligue");
             // 
             // btnAjouter
@@ -81,7 +104,7 @@ namespace M2L_PPE2.Forms
             btnAjouter.Location = new Point(12, 326);
             btnAjouter.Name = "btnAjouter";
             btnAjouter.Size = new Size(90, 30);
-            btnAjouter.TabIndex = 3;
+            btnAjouter.TabIndex = 5;
             btnAjouter.Text = "Ajouter";
             btnAjouter.UseVisualStyleBackColor = true;
             toolTip1.SetToolTip(btnAjouter, "Ajoute une nouvelle ligue");
@@ -93,7 +116,7 @@ namespace M2L_PPE2.Forms
             btnModifier.Location = new Point(108, 326);
             btnModifier.Name = "btnModifier";
             btnModifier.Size = new Size(90, 30);
-            btnModifier.TabIndex = 4;
+            btnModifier.TabIndex = 6;
             btnModifier.Text = "Modifier";
             btnModifier.UseVisualStyleBackColor = true;
             toolTip1.SetToolTip(btnModifier, "Modifie la ligue sélectionnée");
@@ -105,7 +128,7 @@ namespace M2L_PPE2.Forms
             btnSupprimer.Location = new Point(204, 326);
             btnSupprimer.Name = "btnSupprimer";
             btnSupprimer.Size = new Size(90, 30);
-            btnSupprimer.TabIndex = 5;
+            btnSupprimer.TabIndex = 7;
             btnSupprimer.Text = "Supprimer";
             btnSupprimer.UseVisualStyleBackColor = true;
             toolTip1.SetToolTip(btnSupprimer, "Supprime la ligue sélectionnée");
@@ -117,7 +140,7 @@ namespace M2L_PPE2.Forms
             btnVider.Location = new Point(300, 326);
             btnVider.Name = "btnVider";
             btnVider.Size = new Size(90, 30);
-            btnVider.TabIndex = 6;
+            btnVider.TabIndex = 8;
             btnVider.Text = "Vider";
             btnVider.UseVisualStyleBackColor = true;
             toolTip1.SetToolTip(btnVider, "Réinitialise le formulaire sans supprimer");
@@ -129,7 +152,7 @@ namespace M2L_PPE2.Forms
             btnRetour.Location = new Point(482, 326);
             btnRetour.Name = "btnRetour";
             btnRetour.Size = new Size(90, 30);
-            btnRetour.TabIndex = 7;
+            btnRetour.TabIndex = 9;
             btnRetour.Text = "Retour";
             btnRetour.UseVisualStyleBackColor = true;
             toolTip1.SetToolTip(btnRetour, "Revenir au menu principal");
@@ -147,9 +170,15 @@ namespace M2L_PPE2.Forms
             Controls.Add(btnAjouter);
             Controls.Add(txtNom);
             Controls.Add(lblNom);
+            Controls.Add(txtCode);
+            Controls.Add(lblCode);
             Controls.Add(dgvLigues);
             StartPosition = FormStartPosition.CenterParent;
-            MinimumSize = new Size(500, 320);
+            MinimumSize = new Size(500, 410);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
             Name = "LiguesForm";
             Text = "Gestion des ligues";
             AcceptButton = btnAjouter;

@@ -1,4 +1,4 @@
-namespace M2L_PPE2.Data
+namespace M2L_PPE2.Utils
 {
     /// <summary>
     /// Stocke la configuration de connexion à la base MySQL.
@@ -10,7 +10,12 @@ namespace M2L_PPE2.Data
         // - Server : souvent "localhost"
         // - Database : nom de ta base
         // - Uid/Pwd : identifiants MySQL
-        public static string ConnectionString =>
-            "Server=localhost;Database=m2l_integration;Uid=root;Pwd=;SslMode=None;";
+        public static string ConnectionString
+        {
+            get
+            {
+                return "Server=localhost;Database=m2l_integration;Uid=root;Pwd=;SslMode=None;";
+            }
+        }
     }
 }
